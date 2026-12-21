@@ -19,17 +19,19 @@
             padding: 25px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.3);
         }
         .row { display: flex; gap: 15px; margin-bottom: 15px; align-items: flex-end; }
-        .row-action { justify-content: space-between; align-items: center; display: flex; margin-top: 20px; }
+        .row-action { justify-content: space-between; align-items: center; display: flex; margin-top: 20px; flex-wrap: wrap; gap: 10px; }
         .group { flex: 1; display: flex; flex-direction: column; gap: 5px; }
         label { font-size: 11px; font-weight: bold; font-family: Arial; color: #555; }
         input[type="file"], input[type="date"], select { padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; }
-        .btn-action { padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; color: #fff; font-size: 14px; }
+        .btn-action { padding: 10px 15px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; color: #fff; font-size: 13px; }
         .btn-gen { background: #28a745; }
         .btn-print { background: #007bff; display: none; }
-        .btn-group { display: flex; gap: 10px; }
+        .btn-wa { background: #25D366; }
+        .btn-wa:hover { background: #1ebc57; }
+        .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
 
         /* ================= TOGGLE SWITCH BUTTON ================= */
-        .switch-wrapper { display: flex; items-center; gap: 10px; font-family: Arial, sans-serif; }
+        .switch-wrapper { display: flex; align-items: center; gap: 10px; font-family: Arial, sans-serif; }
         .switch-label { font-size: 12px; font-weight: bold; color: #333; margin-top: 3px; }
         .switch { position: relative; display: inline-block; width: 40px; height: 20px; }
         .switch input { opacity: 0; width: 0; height: 0; }
@@ -37,6 +39,35 @@
         .slider:before { position: absolute; content: ""; height: 14px; width: 14px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
         input:checked + .slider { background-color: #00acc1; }
         input:checked + .slider:before { transform: translateX(20px); }
+
+        /* ================= MODAL POPUP WA ================= */
+        .modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.6); z-index: 9999;
+            justify-content: center; align-items: center; font-family: Arial, sans-serif;
+        }
+        .modal-box {
+            background: #fff; width: 90%; max-width: 450px; border-radius: 8px;
+            padding: 20px; box-shadow: 0 5px 20px rgba(0,0,0,0.4);
+        }
+        .modal-header {
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid #ddd; padding-bottom: 10px; margin-bottom: 15px;
+        }
+        .modal-header h4 { margin: 0; font-size: 16px; color: #333; }
+        .close-btn {
+            background: none; border: none; font-size: 20px; font-weight: bold;
+            cursor: pointer; color: #888;
+        }
+        .close-btn:hover { color: #000; }
+        .modal-textarea {
+            width: 100%; height: 220px; box-sizing: border-box; padding: 10px;
+            font-family: monospace; font-size: 13px; border: 1px solid #ccc;
+            border-radius: 4px; resize: none; background: #f9f9f9; line-height: 1.5;
+        }
+        .modal-footer {
+            display: flex; justify-content: flex-end; gap: 10px; margin-top: 15px;
+        }
 
         /* ================= KANVAS LAPORAN ================= */
         .page-result {
@@ -66,7 +97,7 @@
         @media print {
             @page { size: 215mm 330mm; margin: 1.5cm; }
             body { background: none; padding: 0; }
-            .control-panel { display: none !important; }
+            .control-panel, .modal-overlay { display: none !important; }
             .page-result { width: 100%; margin: 0; padding: 0 !important; box-shadow: none; }
         }
     </style>
@@ -74,7 +105,7 @@
 <body>
 
 <div class="control-panel">
-    <h3>PANEL KONTROL DAFTAR NILAI (v5.2)</h3>
+    <h3>PANEL KONTROL DAFTAR NILAI (v5.3)</h3>
     <div class="row">
         <div class="group">
             <label>1. Upload CSV Nilai</label>
@@ -98,6 +129,7 @@
             <button id="print-btn" class="btn-action btn-print" onclick="window.print()">Simpan Ke PDF</button>
             <button class="btn-action" style="background-color: #107c41;" onclick="unduhExcel('semua')">Unduh Excel (Utuh)</button>
             <button class="btn-action" style="background-color: #1a9c53;" onclick="unduhExcel('lembaga')">Unduh Excel (Lembaga)</button>
+            <button class="btn-action btn-wa" onclick="tampilkanLaporanWA()">Laporan WA</button>
         </div>
         
         <div class="switch-wrapper">
@@ -106,6 +138,22 @@
                 <input type="checkbox" id="toggle-scores" onchange="if(document.getElementById('sel-lembaga').value) generateTable()">
                 <span class="slider"></span>
             </label>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL POPUP LAPORAN WA -->
+<div id="wa-modal" class="modal-overlay" onclick="if(event.target === this) tutupModalWA()">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h4>Laporan Rekapitulasi (WA)</h4>
+            <button class="close-btn" onclick="tutupModalWA()">&times;</button>
+        </div>
+        <textarea id="wa-text" class="modal-textarea" readonly></textarea>
+        <div class="modal-footer">
+            <button class="btn-action" style="background: #6c757d;" onclick="tutupModalWA()">Tutup</button>
+            <button class="btn-action" style="background: #007bff;" id="btn-copy-wa" onclick="salinTeksWA()">Salin Teks</button>
+            <button class="btn-action btn-wa" onclick="kirimKeWA()">Kirim ke WA</button>
         </div>
     </div>
 </div>
@@ -125,6 +173,7 @@
 
     function processCSV() {
         const file = document.getElementById('csv-input').files[0];
+        if (!file) return;
         const reader = new FileReader();
         reader.onload = (e) => {
             const lines = e.target.result.split(/\r?\n/).filter(l => l.trim() !== "");
@@ -148,9 +197,9 @@
             });
 
             const validData = rawData.filter(d => d._avg > 0);
-            globalAvg = validData.reduce((a, b) => a + b._avg, 0) / validData.length;
+            globalAvg = validData.length > 0 ? validData.reduce((a, b) => a + b._avg, 0) / validData.length : 0;
 
-            const schools = [...new Set(rawData.map(d => d['ASAL LEMBAGA']))].sort();
+            const schools = [...new Set(rawData.map(d => d['ASAL LEMBAGA']).filter(Boolean))].sort();
             const sel = document.getElementById('sel-lembaga');
             sel.innerHTML = '<option value="">-- Pilih Lembaga --</option>';
             schools.forEach(s => { sel.innerHTML += `<option value="${s}">${s}</option>`; });
@@ -158,6 +207,81 @@
         };
         reader.readAsText(file);
     }
+
+    // ================= FUNGSI LAPORAN WA POPUP =================
+    function tampilkanLaporanWA() {
+        if (rawData.length === 0) return alert("Harap upload data CSV terlebih dahulu!");
+
+        const reportDate = document.getElementById('report-date').value;
+        const dObj = new Date(reportDate);
+        const tglFull = `${days[dObj.getDay()]}, ${dObj.getDate()} ${months[dObj.getMonth()]} ${dObj.getFullYear()}`;
+
+        // 1. Jumlah Korcam (unik & tidak kosong)
+        const korcamSet = new Set(rawData.map(d => (d['KORCAM'] || '').trim()).filter(v => v !== '' && v !== '-'));
+        const jmlKorcam = korcamSet.size;
+
+        // 2. Jumlah Lembaga (unik & tidak kosong)
+        const lembagaSet = new Set(rawData.map(d => (d['ASAL LEMBAGA'] || '').trim()).filter(v => v !== '' && v !== '-'));
+        const jmlLembaga = lembagaSet.size;
+
+        // 3. Jumlah Peserta
+        const jmlPeserta = rawData.length;
+
+        // 4, 5, 6. Status Kelulusan (L, TL, X)
+        let jmlLulus = 0;
+        let jmlTL = 0;
+        let jmlX = 0;
+
+        rawData.forEach(d => {
+            const status = (d['L / TL'] || d['L/TL'] || '').trim().toUpperCase();
+            if (status === 'L') {
+                jmlLulus++;
+            } else if (status === 'TL') {
+                jmlTL++;
+            } else if (status === 'X') {
+                jmlX++;
+            }
+        });
+
+        const teksLaporan = 
+`*LAPORAN REKAPITULASI EBTAQ*
+Tanggal: ${tglFull}
+
+1. Jumlah Korcam : ${jmlKorcam}
+2. Jumlah Lembaga : ${jmlLembaga}
+3. Jumlah Peserta : ${jmlPeserta}
+4. Peserta Lulus (L) : ${jmlLulus}
+5. Peserta Tidak Lulus (TL) : ${jmlTL}
+6. Tanpa Keterangan (X) : ${jmlX}`;
+
+        document.getElementById('wa-text').value = teksLaporan;
+        document.getElementById('wa-modal').style.display = 'flex';
+    }
+
+    function tutupModalWA() {
+        document.getElementById('wa-modal').style.display = 'none';
+        document.getElementById('btn-copy-wa').innerText = 'Salin Teks';
+    }
+
+    function salinTeksWA() {
+        const textarea = document.getElementById('wa-text');
+        textarea.select();
+        textarea.setSelectionRange(0, 99999); // Untuk perangkat mobile
+        navigator.clipboard.writeText(textarea.value).then(() => {
+            const btn = document.getElementById('btn-copy-wa');
+            btn.innerText = 'Tersalin!';
+            setTimeout(() => { btn.innerText = 'Salin Teks'; }, 2000);
+        }).catch(() => {
+            document.execCommand('copy');
+            alert('Teks berhasil disalin!');
+        });
+    }
+
+    function kirimKeWA() {
+        const teks = encodeURIComponent(document.getElementById('wa-text').value);
+        window.open(`https://wa.me/?text=${teks}`, '_blank');
+    }
+    // ===========================================================
 
     function formatTitleCase(str) {
         return str ? str.toLowerCase().split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') : "-";
@@ -267,19 +391,17 @@
         if (!tglStr || tglStr.trim() === '' || tglStr === '-') return '-';
         let d = new Date(tglStr);
         
-        // Jika pembacaan standar gagal (misal sistem mendeteksi DD/MM/YYYY dari AppSheet)
         if (isNaN(d.getTime())) {
             const parts = tglStr.split(/[-/]/);
             if (parts.length === 3) {
                 if (parts[0].length === 4) {
-                    d = new Date(parts[0], parseInt(parts[1])-1, parts[2]); // Pola YYYY-MM-DD
+                    d = new Date(parts[0], parseInt(parts[1])-1, parts[2]);
                 } else {
-                    d = new Date(parts[2], parseInt(parts[1])-1, parts[0]); // Pola DD/MM/YYYY
+                    d = new Date(parts[2], parseInt(parts[1])-1, parts[0]);
                 }
             }
         }
         
-        // Jika data benar-benar bukan tanggal valid, biarkan aslinya dengan format proper
         if (isNaN(d.getTime())) return formatTitleCase(tglStr); 
         
         return `${d.getDate().toString().padStart(2, '0')} ${months[d.getMonth()]} ${d.getFullYear()}`;
@@ -310,7 +432,6 @@
         };
 
         const excelData = dataToExport.map((d, index) => {
-            // STRUKTUR KOLOM DIPERBARUI SESUAI PERMINTAAN
             let row = {
                 "Nomor": index + 1,
                 "Korcam": d['KORCAM'] || d['Korcam'] || "-", 
@@ -324,8 +445,6 @@
             };
 
             let total = 0;
-            
-            // Loop urutan mapel sesuai dengan tabel SKL
             scoreKeys.forEach(k => {
                 let valAngka = parseFloat((d[k] || "0").replace(',', '.'));
                 let headerTerbilang = mapTerbilang[k];
@@ -336,19 +455,16 @@
                 total += valAngka;
             });
 
-            // Total dan Rata-rata
             row["Total"] = total;
             row["Rata-rata"] = parseFloat((total / scoreKeys.length).toFixed(2));
             
             return row;
         });
 
-        // Generate Excel
         const worksheet = XLSX.utils.json_to_sheet(excelData);
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, worksheet, "Data Raport");
         
-        // Mengatur lebar kolom (Disesuaikan agar kolom Nama Ayah/Ibu dan Tanggal lahir cukup luas)
         const wscols = [
             {wch: 5}, {wch: 15}, {wch: 25}, {wch: 15}, {wch: 30}, 
             {wch: 15}, {wch: 20}, {wch: 20}, {wch: 20} 
