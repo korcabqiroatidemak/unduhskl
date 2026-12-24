@@ -96,19 +96,34 @@
         /* PENGATURAN LEBAR & WRAP KOLOM */
         .col-no { width: 26px; white-space: nowrap; }
         .col-name {
-            width: 100%; /* Menyerap semua sisa ruang */
+            width: auto; /* Menyesuaikan sisa ruang tanpa mendesak kolom nilai */
             white-space: nowrap; /* Prioritas 1 baris tanpa wrap */
             padding-left: 6px;
             padding-right: 8px;
         }
-        .col-score { width: 32px; max-width: 36px; padding: 4px 2px; }
-        .col-total { width: 38px; padding: 4px 2px; }
-        .col-avg { width: 42px; padding: 4px 2px; }
-        .col-status { width: 34px; padding: 4px 2px; }
+        .col-score {
+            width: 44px;
+            min-width: 40px;
+            padding: 4px 3px;
+            white-space: nowrap; /* Pastikan 00,00 selalu 1 baris */
+        }
+        .col-total {
+            width: 46px;
+            min-width: 42px;
+            padding: 4px 3px;
+            white-space: nowrap;
+        }
+        .col-avg {
+            width: 48px;
+            min-width: 44px;
+            padding: 4px 3px;
+            white-space: nowrap;
+        }
+        .col-status { width: 34px; padding: 4px 2px; white-space: nowrap; }
         .col-ket {
-            width: 115px;
-            min-width: 95px;
-            max-width: 125px;
+            width: 110px;
+            min-width: 90px;
+            max-width: 120px;
             white-space: normal;
             word-break: break-word;
             line-height: 1.15;
